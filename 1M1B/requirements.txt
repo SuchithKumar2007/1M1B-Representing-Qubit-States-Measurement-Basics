@@ -1,0 +1,13 @@
+# Core quantum computing libraries (free and open source)
+qiskit>=2.0,<3.0
+qiskit-aer>=0.17,<0.19
+
+# Numerical and chart libraries
+numpy>=2.0,<3.0
+matplotlib>=3.9,<4.0
+
+# Interactive web interface
+streamlit>=1.63,<2.0
+
+# Optional helper used by Qiskit's Matplotlib circuit drawer
+pylatexenc>=2.10,<3.0
