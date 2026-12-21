@@ -1,0 +1,61 @@
+QUBIT LAB - SAMPLE SIMULATION OUTPUT
+==========================================================
+Source: Qiskit Aer local ideal simulator (NOT real quantum hardware).
+Default shots per experiment: 1,024
+Counts change on every new run because measurement is random.
+
+Initial Qubit |0⟩ (No gate)
+----------------------------------------------------------
+  Numeric state from Aer : 1.00|0⟩
+  Symbolic state         : |0⟩
+  P(|0>) from statevector: 100.0%
+  P(|1>) from statevector: 0.0%
+  Measured count for 0   : 1024
+  Measured count for 1   : 0
+  Total shots            : 1024
+
+Pauli-X Gate (Pauli-X (X))
+----------------------------------------------------------
+  Numeric state from Aer : 1.00|1⟩
+  Symbolic state         : |1⟩
+  P(|0>) from statevector: 0.0%
+  P(|1>) from statevector: 100.0%
+  Measured count for 0   : 0
+  Measured count for 1   : 1024
+  Total shots            : 1024
+
+Hadamard Gate (Hadamard (H))
+----------------------------------------------------------
+  Numeric state from Aer : 0.71|0⟩ + 0.71|1⟩
+  Symbolic state         : (|0⟩ + |1⟩) / √2
+  P(|0>) from statevector: 50.0%
+  P(|1>) from statevector: 50.0%
+  Measured count for 0   : 508
+  Measured count for 1   : 516
+  Total shots            : 1024
+
+Mini-Project: Reset vs. No-Reset Repeat Measurement
+----------------------------------------------------------
+  No reset (H -> M -> M)                : 00=494, 01=0, 10=0, 11=530 (mismatches=0)
+  With reset + H (H -> M -> rst -> H -> M): 00=247, 01=253, 10=258, 11=266 (mismatches=511)
+
+Weighted Coin · RY(60°) (RY(1.05 rad / 60°))
+----------------------------------------------------------
+  Numeric state from Aer : 0.87|0⟩ + 0.50|1⟩
+  Symbolic state         : cos(30°)|0⟩ + sin(30°)|1⟩
+  P(|0>) from statevector: 75.0%
+  P(|1>) from statevector: 25.0%
+  Measured count for 0   : 781
+  Measured count for 1   : 243
+  Total shots            : 1024
+
+Weighted Coin Angle Sweep (RY(theta) Born Rule Check)
+----------------------------------------------------------
+  Angle  | Ideal P(0) | Shot P(0) | Ideal P(1) | Shot P(1)
+      0° |     100.0% |    100.0% |       0.0% |      0.0%
+     30° |      93.3% |     94.0% |       6.7% |      6.0%
+     60° |      75.0% |     74.8% |      25.0% |     25.2%
+     90° |      50.0% |     48.6% |      50.0% |     51.4%
+    120° |      25.0% |     25.8% |      75.0% |     74.2%
+    150° |       6.7% |      8.1% |      93.3% |     91.9%
+    180° |       0.0% |      0.0% |     100.0% |    100.0%
