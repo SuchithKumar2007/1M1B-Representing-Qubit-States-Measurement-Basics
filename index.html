@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qubit Lab | Project 4: Representing Qubit States & Measurement Basics</title>
+  <style>
+    :root {
+      --bg: #050816;
+      --panel: #0b1226;
+      --panel-2: #0f172a;
+      --border: #1e2d4a;
+      --cyan: #22d3ee;
+      --violet: #a78bfa;
+      --violet-solid: #8b5cf6;
+      --text: #e6eefb;
+      --muted: #93a7c6;
+      --good: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #0d1b3d 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+    }
+    .sidebar {
+      width: 270px;
+      flex-shrink: 0;
+      background: rgba(8, 15, 36, 0.96);
+      border-right: 1px solid var(--border);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--violet-solid));
+      display: grid; place-items: center;
+      font-weight: 800; color: #050816; font-size: 18px;
+    }
+    .brand h1 { font-size: 17px; letter-spacing: 0.2px; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+    .nav-label {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px;
+      color: var(--muted); padding: 0 8px; margin-bottom: -8px;
+    }
+    .nav { display: flex; flex-direction: column; gap: 6px; }
+    .nav button {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13.5px;
+      transition: all 0.15s ease;
+    }
+    .nav button:hover { background: rgba(34, 211, 238, 0.08); color: var(--text); }
+    .nav button.active {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: rgba(34, 211, 238, 0.45);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .control-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .control-box label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+    .control-box strong { color: var(--cyan); }
+    select, input[type="range"] { width: 100%; accent-color: var(--cyan); }
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .sidebar-footer a { color: var(--cyan); text-decoration: none; }
+    .sidebar-footer a:hover { text-decoration: underline; }
+    .main { flex: 1; padding: 30px 34px 56px; max-width: 1180px; margin: 0 auto; width: 100%; }
+    .eyebrow {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px;
+      color: var(--cyan); font-weight: 700; margin-bottom: 6px;
+    }
+    .page-title { font-size: 30px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.3px; }
+    .page-sub { color: var(--muted); font-size: 14.5px; line-height: 1.55; max-width: 820px; margin-bottom: 22px; }
+    .btn-primary {
+      background: linear-gradient(90deg, #06b6d4, #6366f1);
+      color: #ffffff; border: none; border-radius: 10px;
+      padding: 11px 20px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+    .pill {
+      display: inline-block; font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.9); color: var(--muted);
+    }
+    .pill.cyan { border-color: rgba(34, 211, 238, 0.45); color: var(--cyan); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .card {
+      background: linear-gradient(180deg, rgba(14, 23, 48, 0.95), rgba(9, 15, 34, 0.95));
+      border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+    .card-kicker {
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: 1.1px;
+      color: var(--cyan); font-weight: 700; margin-bottom: 4px;
+    }
+    .card-title { font-size: 16.5px; font-weight: 700; margin-bottom: 6px; }
+    .card-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+    .metric-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
+    .cyan-text { color: var(--cyan); }
+    .violet-text { color: var(--violet); }
+    .section-title { font-size: 20px; font-weight: 700; margin: 26px 0 8px; }
+    .callout {
+      margin-top: 14px; padding: 13px 16px; border-radius: 12px;
+      border: 1px solid rgba(34, 211, 238, 0.35); background: rgba(34, 211, 238, 0.06);
+      font-size: 13.5px; line-height: 1.55; color: var(--text);
+    }
+    .callout strong { color: var(--cyan); }
+    .lesson-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-left: 3px solid var(--violet-solid); border-radius: 10px; padding: 13px 15px;
+    }
+    .lesson-card h4 { font-size: 13.5px; margin-bottom: 5px; color: var(--text); }
+    .lesson-card p { font-size: 12.8px; color: var(--muted); line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--cyan); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.7px; }
+    .prob-bar-bg { height: 10px; background: #17233f; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .prob-bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .prob-bar-fill.c { background: var(--cyan); }
+    .prob-bar-fill.v { background: var(--violet-solid); }
+    svg { width: 100%; height: auto; display: block; }
+    .link-btn {
+      display: inline-block; padding: 9px 14px; border-radius: 9px;
+      border: 1px solid rgba(34, 211, 238, 0.45); color: var(--cyan);
+      text-decoration: none; font-size: 13px; font-weight: 600;
+      background: rgba(34, 211, 238, 0.06);
+    }
+    .link-btn:hover { background: rgba(34, 211, 238, 0.14); }
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .main { padding: 20px 16px 40px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">Q</div>
+      <div><h1>Qubit Lab</h1><span>Project 4 · Quantum Basics</span></div>
+    </div>
+    <div class="nav-label">Experiments</div>
+    <nav class="nav" id="nav">
+      <button data-page="overview" class="active">Overview</button>
+      <button data-page="initial">01 · Initial Qubit |0⟩</button>
+      <button data-page="x_gate">02 · Pauli-X Gate (|1⟩)</button>
+      <button data-page="h_gate">03 · Hadamard Gate</button>
+      <button data-page="measurement">04 · Measurement Lab</button>
+      <button data-page="compare">05 · Compare Results</button>
+    </nav>
+    <div class="control-box">
+      <label for="shotsSelect"><span>Simulation Shots</span><strong id="shotsLabel">1,024</strong></label>
+      <select id="shotsSelect">
+        <option value="128">128 shots</option>
+        <option value="256">256 shots</option>
+        <option value="512">512 shots</option>
+        <option value="1024" selected>1,024 shots</option>
+        <option value="2048">2,048 shots</option>
+        <option value="4096">4,096 shots</option>
+      </select>
+    </div>
+    <div class="sidebar-footer">
+      <strong>Mode:</strong> Live browser quantum simulator (exact complex amplitudes &amp; Born-rule sampling).<br />
+      <strong>Source &amp; Qiskit/Colab:</strong><br />
+      <a href="https://github.com/SuchithKumar2007/1M1B-Representing-Qubit-States-Measurement-Basics" target="_blank" rel="noopener">GitHub Repository ↗</a>
+    </div>
+  </aside>
+  <main class="main" id="app"></main>
+  <script>
+    const state = { page: "overview", shots: 1024, ryAngle: 60, results: {}, repeatNoReset: null, repeatWithReset: null, ryResult: null, rySweep: null };
+    const LESSONS = {
+      initial: [
+        ["1. What is a qubit?", "A qubit is the basic unit of quantum information. It starts in the ground state |0⟩ = [1, 0]ᵀ."],
+        ["2. What gate is used?", "No gate is applied. We leave the qubit untouched to verify its default state."],
+        ["3. What happens?", "The amplitude α stays 1 and β stays 0, so the qubit stays strictly at |0⟩."],
+        ["4. Expected output", "100% probability for outcome 0, and 0% probability for outcome 1."],
+        ["5. What it means", "A definite basis state always gives a definite classical bit when measured."],
+      ],
+      x_gate: [
+        ["1. What is a qubit?", "A qubit starts in |0⟩ before any quantum operation flips it."],
+        ["2. What gate is used?", "The Pauli-X gate — the quantum equivalent of a classical NOT gate."],
+        ["3. What happens?", "X swaps the amplitudes: [1, 0]ᵀ becomes [0, 1]ᵀ (state |1⟩)."],
+        ["4. Expected output", "0% probability for outcome 0, and 100% probability for outcome 1."],
+        ["5. What it means", "Just like a NOT gate, Pauli-X flips the definite outcome from 0 to 1."],
+      ],
+      h_gate: [
+        ["1. What is a qubit?", "Starting in |0⟩, a qubit can be rotated into a superposition of 0 and 1."],
+        ["2. What gate is used?", "The Hadamard (H) gate creates an equal superposition state |+⟩."],
+        ["3. What happens?", "H maps |0⟩ → (|0⟩ + |1⟩)/√2 ≈ 0.71|0⟩ + 0.71|1⟩."],
+        ["4. Expected output", "Ideal Born-rule probabilities are |0.707|² = 50% for 0 and 50% for 1."],
+        ["5. What it means", "Individual shots are random, but repeated shots settle near a 50/50 split."],
+      ],
+      measurement: [
+        ["1. Amplitudes vs. Probabilities", "Probabilities are squared amplitude magnitudes (|α|² and |β|²), always summing to 1."],
+        ["2. Collapse on measurement", "Measuring a superposition forces it into a single classical bit: 0 or 1."],
+        ["3. Measure twice without reset", "The second measurement repeats the exact same bit (00 or 11 only, 0 mismatches)."],
+        ["4. Reset + re-apply H", "Resetting and applying H again creates a fresh superposition (all 4 pairs ~25%)."],
+        ["5. Weighted Coin RY(θ)", "RY(θ) sets P(|0⟩) = cos²(θ/2) and P(|1⟩) = sin²(θ/2), verified across 0°–180°."],
+      ],
+    };
+    const META = {
+      initial: { title: "Initial Qubit |0⟩", gate: "No gate", sym: "|0⟩", eyebrow: "Experiment 01", desc: "A fresh qubit starts in the ground state |0⟩ with 100% squared amplitude on outcome 0." },
+      x_gate: { title: "Pauli-X Gate", gate: "Pauli-X (X)", sym: "|1⟩", eyebrow: "Experiment 02", desc: "Applying the Pauli-X gate flips |0⟩ to |1⟩, placing 100% probability on outcome 1." },
+      h_gate: { title: "Hadamard Gate", gate: "Hadamard (H)", sym: "(|0⟩ + |1⟩) / √2", eyebrow: "Experiment 03", desc: "Applying H to |0⟩ creates an equal superposition whose squared amplitudes are both 0.5 (50% / 50%)." },
+    };
+    function sampleShots(p0, shots) { let c0 = 0; for (let i = 0; i < shots; i++) if (Math.random() < p0) c0++; return { "0": c0, "1": shots - c0 }; }
+    function runCoreExperiment(key, shots = state.shots) {
+      let a = 1, b = 0;
+      if (key === "x_gate") { a = 0; b = 1; }
+      if (key === "h_gate") { a = Math.SQRT1_2; b = Math.SQRT1_2; }
+      const p0 = a * a, p1 = b * b;
+      return { key, a, b, p0, p1, counts: sampleShots(p0, shots), shots };
+    }
+    function runRepeat(withReset, shots = state.shots) {
+      const counts = { "00": 0, "01": 0, "10": 0, "11": 0 };
+      for (let i = 0; i < shots; i++) {
+        const first = Math.random() < 0.5 ? "0" : "1";
+        const second = withReset ? (Math.random() < 0.5 ? "0" : "1") : first;
+        counts[first + second]++;
+      }
+      return { counts, mismatches: counts["01"] + counts["10"], shots };
+    }
+    function runRY(angleDeg, shots = state.shots) {
+      const rad = (angleDeg * Math.PI) / 180;
+      const a = Math.cos(rad / 2), b = Math.sin(rad / 2);
+      const p0 = a * a, p1 = b * b;
+      return { angleDeg, rad, a, b, p0, p1, counts: sampleShots(p0, shots), shots };
+    }
+    function runRYSweep(shots = state.shots) { return [0, 30, 60, 90, 120, 150, 180].map((d) => runRY(d, shots)); }
+    function fmt(n) { return Number(n).toLocaleString("en-US"); }
+    function ensureInitialData() {
+      if (!state.results.initial) state.results.initial = runCoreExperiment("initial");
+      if (!state.results.x_gate) state.results.x_gate = runCoreExperiment("x_gate");
+      if (!state.results.h_gate) state.results.h_gate = runCoreExperiment("h_gate");
+      if (!state.repeatNoReset) state.repeatNoReset = runRepeat(false);
+      if (!state.repeatWithReset) state.repeatWithReset = runRepeat(true);
+      if (!state.ryResult) state.ryResult = runRY(state.ryAngle);
+      if (!state.rySweep) state.rySweep = runRYSweep();
+    }
+    function circuitSVG(type, angleDeg = 60) {
+      const bg = "#080f24", wire = "#7dd3fc", txt = "#e6eefb", cwire = "#64748b";
+      const gateBox = (x, label, fill, w = 52) => `<rect x="${x - w/2}" y="26" width="${w}" height="40" rx="6" fill="${fill}" stroke="#ffffff33" /><text x="${x}" y="51" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">${label}</text>`;
+      const measBox = (x, bitLabel, cy = 104) => `<rect x="${x - 21}" y="26" width="42" height="40" rx="6" fill="#312e81" stroke="#a5b4fc55" /><path d="M${x - 11} 53 A11 11 0 0 1 ${x + 11} 53" fill="none" stroke="#fff" stroke-width="1.8" /><line x1="${x}" y1="53" x2="${x + 8}" y2="39" stroke="#fff" stroke-width="1.8" /><line x1="${x}" y1="66" x2="${x}" y2="${cy}" stroke="${cwire}" stroke-width="1.6" /><polygon points="${x - 4},${cy - 7} ${x + 4},${cy - 7} ${x},${cy}" fill="${cwire}" /><text x="${x}" y="${cy + 14}" fill="#93a7c6" font-size="10" text-anchor="middle">${bitLabel}</text>`;
+      let w = 420, inner = "";
+      if (type === "initial") inner = measBox(250, "c0");
+      else if (type === "x_gate") inner = gateBox(160, "X", "#6d28d9") + measBox(270, "c0");
+      else if (type === "h_gate") inner = gateBox(160, "H", "#0e7490") + measBox(270, "c0");
+      else if (type === "ry_gate") inner = gateBox(155, `RY(${angleDeg}°)`, "#0284c7", 86) + measBox(290, "c0");
+      else if (type === "no_reset") { w = 460; inner = gateBox(120, "H", "#0e7490") + measBox(225, "c0") + measBox(345, "c1"); }
+      else if (type === "with_reset") { w = 540; inner = gateBox(105, "H", "#0e7490") + measBox(190, "c0") + gateBox(280, "|0⟩ rst", "#475569", 68) + gateBox(370, "H", "#0e7490") + measBox(460, "c1"); }
+      const cLabel = (type === "no_reset" || type === "with_reset") ? "c (2)" : "c (1)";
+      return `<svg viewBox="0 0 ${w} 126" xmlns="http://www.w3.org/2000/svg"><rect width="${w}" height="126" rx="10" fill="${bg}" /><text x="16" y="51" fill="${txt}" font-size="12" font-weight="600">q0</text><line x1="48" y1="46" x2="${w - 22}" y2="46" stroke="${wire}" stroke-width="2" /><text x="14" y="108" fill="${cwire}" font-size="11">${cLabel}</text><line x1="48" y1="102" x2="${w - 22}" y2="102" stroke="${cwire}" stroke-width="2" /><line x1="48" y1="106" x2="${w - 22}" y2="106" stroke="${cwire}" stroke-width="2" />${inner}</svg>`;
+    }
+    function histogramSVG(c0, c1, shots, title) {
+      const maxVal = Math.max(c0, c1, 1);
+      const h0 = Math.round((c0 / maxVal) * 145), h1 = Math.round((c1 / maxVal) * 145);
+      const p0 = ((c0 / shots) * 100).toFixed(1), p1 = ((c1 / shots) * 100).toFixed(1);
+      return `<svg viewBox="0 0 420 230" xmlns="http://www.w3.org/2000/svg"><rect width="420" height="230" rx="10" fill="#080f24" /><text x="20" y="26" fill="#e6eefb" font-size="13" font-weight="700">${title}</text><text x="400" y="26" fill="#93a7c6" font-size="10.5" text-anchor="end">${fmt(shots)} shots</text><line x1="46" y1="192" x2="384" y2="192" stroke="#31446a" stroke-width="1.2" /><line x1="46" y1="118" x2="384" y2="118" stroke="#1c2b4a" stroke-dasharray="4 4" /><rect x="108" y="${192 - h0}" width="72" height="${h0}" rx="5" fill="#22d3ee" /><text x="144" y="${182 - h0}" fill="#e6eefb" font-size="11.5" font-weight="700" text-anchor="middle">${fmt(c0)} (${p0}%)</text><text x="144" y="212" fill="#e6eefb" font-size="12" text-anchor="middle">|0⟩ (0)</text><rect x="240" y="${192 - h1}" width="72" height="${h1}" rx="5" fill="#8b5cf6" /><text x="276" y="${182 - h1}" fill="#e6eefb" font-size="11.5" font-weight="700" text-anchor="middle">${fmt(c1)} (${p1}%)</text><text x="276" y="212" fill="#e6eefb" font-size="12" text-anchor="middle">|1⟩ (1)</text></svg>`;
+    }
+    function resetCompareSVG(noReset, withReset) {
+      const keys = ["00", "01", "10", "11"];
+      const maxVal = Math.max(...keys.map((k) => Math.max(noReset.counts[k], withReset.counts[k])), 1);
+      let bars = "";
+      keys.forEach((k, i) => {
+        const cx = 88 + i * 84;
+        const hA = Math.round((noReset.counts[k] / maxVal) * 138), hB = Math.round((withReset.counts[k] / maxVal) * 138);
+        bars += `<rect x="${cx - 26}" y="${188 - hA}" width="24" height="${hA}" rx="3" fill="#22d3ee" /><text x="${cx - 14}" y="${182 - hA}" fill="#a5f3fc" font-size="9.5" text-anchor="middle">${noReset.counts[k]}</text><rect x="${cx + 2}" y="${188 - hB}" width="24" height="${hB}" rx="3" fill="#8b5cf6" /><text x="${cx + 14}" y="${182 - hB}" fill="#ddd6fe" font-size="9.5" text-anchor="middle">${withReset.counts[k]}</text><text x="${cx}" y="208" fill="#e6eefb" font-size="11.5" text-anchor="middle">"${k}"</text>`;
+      });
+      return `<svg viewBox="0 0 430 226" xmlns="http://www.w3.org/2000/svg"><rect width="430" height="226" rx="10" fill="#080f24" /><text x="18" y="24" fill="#e6eefb" font-size="12.5" font-weight="700">Reset vs. No-Reset Repeat (${fmt(noReset.shots)} shots)</text><rect x="242" y="13" width="10" height="10" rx="2" fill="#22d3ee" /><text x="256" y="22" fill="#93a7c6" font-size="9.5">No reset</text><rect x="312" y="13" width="10" height="10" rx="2" fill="#8b5cf6" /><text x="326" y="22" fill="#93a7c6" font-size="9.5">Reset + H</text><line x1="36" y1="188" x2="396" y2="188" stroke="#31446a" stroke-width="1.2" />${bars}</svg>`;
+    }
+    function rySweepSVG(rows) {
+      const mapX = (deg) => 46 + (deg / 180) * 356, mapY = (pct) => 188 - (pct / 100) * 140;
+      let path0 = "", path1 = "";
+      for (let d = 0; d <= 180; d += 3) {
+        const rad = (d * Math.PI) / 180;
+        path0 += (d === 0 ? "M" : "L") + `${mapX(d).toFixed(1)},${mapY(Math.cos(rad / 2) ** 2 * 100).toFixed(1)} `;
+        path1 += (d === 0 ? "M" : "L") + `${mapX(d).toFixed(1)},${mapY(Math.sin(rad / 2) ** 2 * 100).toFixed(1)} `;
+      }
+      let dots = "", ticks = "";
+      rows.forEach((r) => {
+        const x = mapX(r.angleDeg);
+        dots += `<circle cx="${x}" cy="${mapY((r.counts["0"] / r.shots) * 100)}" r="4.5" fill="#a5f3fc" stroke="#080f24" stroke-width="1.2" /><circle cx="${x}" cy="${mapY((r.counts["1"] / r.shots) * 100)}" r="4.5" fill="#ddd6fe" stroke="#080f24" stroke-width="1.2" />`;
+        ticks += `<text x="${x}" y="206" fill="#93a7c6" font-size="9.5" text-anchor="middle">${r.angleDeg}°</text>`;
+      });
+      return `<svg viewBox="0 0 430 226" xmlns="http://www.w3.org/2000/svg"><rect width="430" height="226" rx="10" fill="#080f24" /><text x="18" y="24" fill="#e6eefb" font-size="12.5" font-weight="700">RY(θ) Sweep: Theory vs. Shots</text><text x="412" y="24" fill="#22d3ee" font-size="9.5" text-anchor="end">cos²(θ/2) · sin²(θ/2)</text><line x1="46" y1="188" x2="404" y2="188" stroke="#31446a" stroke-width="1.2" /><line x1="46" y1="118" x2="404" y2="118" stroke="#1c2b4a" stroke-dasharray="4 4" /><text x="38" y="51" fill="#93a7c6" font-size="9" text-anchor="end">100%</text><text x="38" y="121" fill="#93a7c6" font-size="9" text-anchor="end">50%</text><text x="38" y="191" fill="#93a7c6" font-size="9" text-anchor="end">0%</text><path d="${path0}" fill="none" stroke="#22d3ee" stroke-width="2.2" /><path d="${path1}" fill="none" stroke="#8b5cf6" stroke-width="2.2" />${dots}${ticks}</svg>`;
+    }
+    function renderLessons(key) { return `<h3 class="section-title">Beginner Explanations</h3><div class="grid-2">${LESSONS[key].map(([h, p]) => `<div class="lesson-card"><h4>${h}</h4><p>${p}</p></div>`).join("")}</div>`; }
+    function renderOverview() {
+      return `<div class="eyebrow">Quantum Computing Virtual Internship · Project 4</div>
+        <h2 class="page-title">Representing Qubit States &amp; Measurement Basics</h2>
+        <p class="page-sub">Explore how a single qubit state <code>α|0⟩ + β|1⟩</code> stores complex amplitudes, how measurement probabilities follow the Born rule (<code>|α|²</code>, <code>|β|²</code>), and how measurement collapses superposition — live in your browser.</p>
+        <div class="btn-row"><button class="btn-primary" onclick="go('h_gate')">Try Hadamard Superposition →</button><a class="link-btn" href="https://github.com/SuchithKumar2007/1M1B-Representing-Qubit-States-Measurement-Basics" target="_blank" rel="noopener">View Qiskit Code &amp; Colab Notebook ↗</a><span class="pill cyan">All 3 Core Steps + Both Mini-Projects</span></div>
+        <div class="grid-3">
+          <div class="card"><div class="card-kicker">Step 1</div><div class="card-title">Basis States |0⟩ &amp; |1⟩</div><p class="card-sub">Inspect the default |0⟩ state and apply Pauli-X to flip to |1⟩ with 100% certainty.</p><button class="link-btn" style="cursor:pointer" onclick="go('initial')">Open 01 · Initial Qubit</button></div>
+          <div class="card"><div class="card-kicker">Step 2</div><div class="card-title">Equal Superposition</div><p class="card-sub">Apply Hadamard (H) to get 0.71|0⟩ + 0.71|1⟩ and observe ~50/50 random sampling.</p><button class="link-btn" style="cursor:pointer" onclick="go('h_gate')">Open 03 · Hadamard Gate</button></div>
+          <div class="card"><div class="card-kicker">Step 3 + Mini-Projects</div><div class="card-title">Collapse &amp; Weighted Coin</div><p class="card-sub">Compare reset vs. no-reset repeat measurement and sweep RY(θ) from 0° to 180°.</p><button class="link-btn" style="cursor:pointer" onclick="go('measurement')">Open 04 · Measurement Lab</button></div>
+        </div>
+        <div class="callout"><strong>Note on execution:</strong> This live Vercel web app simulates exact single-qubit statevectors and Born-rule random sampling directly in JavaScript for instant, 100% reliable web access. The complete <strong>Python / Qiskit Aer / Streamlit</strong> implementation, <strong>Google Colab notebook</strong>, <strong>PPT</strong>, and <strong>report</strong> are available in the linked GitHub repository.</div>`;
+    }
+    function renderExperiment(key) {
+      const m = META[key], r = state.results[key];
+      return `<div class="eyebrow">${m.eyebrow}</div><h2 class="page-title">${m.title}</h2><p class="page-sub">${m.desc}</p>
+        <div class="btn-row"><button class="btn-primary" onclick="rerunExp('${key}')">Run ${m.title} · ${fmt(state.shots)} shots</button><span class="pill">Gate: ${m.gate}</span><span class="pill">Symbolic state: ${m.sym}</span></div>
+        <div class="grid-4" style="margin-bottom:16px">
+          <div class="card"><div class="card-kicker">Statevector</div><div class="metric-val" style="font-size:18px">${r.a.toFixed(2)}|0⟩ + ${r.b.toFixed(2)}|1⟩</div></div>
+          <div class="card"><div class="card-kicker">Ideal P(|0⟩) / P(|1⟩)</div><div class="metric-val cyan-text" style="font-size:21px">${(r.p0 * 100).toFixed(1)}% / ${(r.p1 * 100).toFixed(1)}%</div></div>
+          <div class="card"><div class="card-kicker">Measured 0</div><div class="metric-val cyan-text">${fmt(r.counts["0"])}</div></div>
+          <div class="card"><div class="card-kicker">Measured 1</div><div class="metric-val violet-text">${fmt(r.counts["1"])}</div></div>
+        </div>
+        <div class="grid-2"><div class="card"><div class="card-kicker">Quantum Circuit</div><div class="card-title">${m.title} Circuit</div>${circuitSVG(key)}</div><div class="card"><div class="card-kicker">Shot Results</div><div class="card-title">Measurement Histogram</div>${histogramSVG(r.counts["0"], r.counts["1"], r.shots, m.title)}</div></div>${renderLessons(key)}`;
+    }
+    function renderMeasurement() {
+      const nr = state.repeatNoReset, wr = state.repeatWithReset, ry = state.ryResult;
+      return `<div class="eyebrow">Experiment 04 + Handbook Mini-Projects</div><h2 class="page-title">Measurement Lab</h2><p class="page-sub">Observe post-measurement state collapse, compare measuring twice with vs. without resetting and re-applying H, and test a weighted coin using <code>RY(θ)</code>.</p>
+        <div class="btn-row"><button class="btn-primary" onclick="rerunMeasurementLab()">Run Reset vs. No-Reset · ${fmt(state.shots)} shots each</button><span class="pill cyan">No-reset mismatches: ${nr.mismatches}</span><span class="pill">Reset + H mismatches: ${wr.mismatches} (${((wr.mismatches / wr.shots) * 100).toFixed(1)}%)</span></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-kicker">Mini-Project 1</div><div class="card-title">Reset vs. No-Reset Comparison</div>${resetCompareSVG(nr, wr)}<div class="callout"><strong>Result:</strong> Without reset, only <strong>00</strong> and <strong>11</strong> appear (0 mismatches). Resetting and re-applying H restores independent 50/50 sampling (~25% each).</div></div>
+          <div class="card"><div class="card-kicker">Circuits</div><div class="card-title">No-Reset (H → M → M)</div>${circuitSVG("no_reset")}<div class="card-title" style="margin-top:12px">With Reset + H (H → M → reset → H → M)</div>${circuitSVG("with_reset")}</div>
+        </div>
+        <h3 class="section-title">Mini-Project 2 · Weighted Coin via RY(θ)</h3>
+        <div class="card" style="margin-bottom:16px"><div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between"><div style="flex:1;min-width:220px"><label style="font-size:13px;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:6px"><span>RY(θ) Rotation Angle</span><strong class="cyan-text">${state.ryAngle}° (${ry.rad.toFixed(2)} rad)</strong></label><input type="range" min="0" max="180" step="15" value="${state.ryAngle}" oninput="updateRY(this.value)" /></div><button class="btn-primary" onclick="updateRY(${state.ryAngle})">Resample RY(${state.ryAngle}°)</button></div></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-kicker">Single Run</div><div class="card-title">RY(${state.ryAngle}°): ${ry.a.toFixed(2)}|0⟩ + ${ry.b.toFixed(2)}|1⟩</div>${histogramSVG(ry.counts["0"], ry.counts["1"], ry.shots, `Weighted Coin RY(${state.ryAngle}°)`)}<div style="margin-top:10px">${circuitSVG("ry_gate", state.ryAngle)}</div></div>
+          <div class="card"><div class="card-kicker">Born Rule Check</div><div class="card-title">Angle Sweep (0° to 180°)</div>${rySweepSVG(state.rySweep)}<div class="callout"><strong>Ideal P(0)/P(1):</strong> ${(ry.p0 * 100).toFixed(1)}% / ${(ry.p1 * 100).toFixed(1)}% · <strong>Shot freq:</strong> ${((ry.counts["0"] / ry.shots) * 100).toFixed(1)}% / ${((ry.counts["1"] / ry.shots) * 100).toFixed(1)}%</div></div>
+        </div>${renderLessons("measurement")}`;
+    }
+    function renderCompare() {
+      const keys = ["initial", "x_gate", "h_gate"];
+      return `<div class="eyebrow">Experiment 05</div><h2 class="page-title">Compare All Three Core Experiments</h2><p class="page-sub">Side-by-side comparison of statevector amplitudes, Born-rule probabilities, and simulated shot counts across |0⟩, Pauli-X, and Hadamard.</p>
+        <div class="btn-row"><button class="btn-primary" onclick="rerunAll()">Run All 3 Experiments · ${fmt(state.shots)} shots</button></div>
+        <div class="grid-3" style="margin-bottom:18px">${keys.map((k) => { const m = META[k], r = state.results[k]; return `<div class="card"><div class="card-kicker">${m.gate}</div><div class="card-title">${m.title}</div><div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">${r.a.toFixed(2)}|0⟩ + ${r.b.toFixed(2)}|1⟩</div><div style="font-size:12px;display:flex;justify-content:space-between"><span>P(|0⟩)</span><span class="cyan-text">${(r.p0 * 100).toFixed(1)}%</span></div><div class="prob-bar-bg"><div class="prob-bar-fill c" style="width:${r.p0 * 100}%"></div></div><div style="font-size:12px;display:flex;justify-content:space-between;margin-top:8px"><span>P(|1⟩)</span><span class="violet-text">${(r.p1 * 100).toFixed(1)}%</span></div><div class="prob-bar-bg"><div class="prob-bar-fill v" style="width:${r.p1 * 100}%"></div></div></div>`; }).join("")}</div>
+        <div class="card" style="overflow-x:auto"><div class="card-kicker">Summary Table</div><table><thead><tr><th>Experiment</th><th>Gate</th><th>Statevector</th><th>Ideal P(0) / P(1)</th><th>Measured 0</th><th>Measured 1</th></tr></thead><tbody>${keys.map((k) => { const m = META[k], r = state.results[k]; return `<tr><td><strong>${m.title}</strong></td><td>${m.gate}</td><td>${r.a.toFixed(2)}|0⟩ + ${r.b.toFixed(2)}|1⟩</td><td>${(r.p0 * 100).toFixed(1)}% / ${(r.p1 * 100).toFixed(1)}%</td><td class="cyan-text">${fmt(r.counts["0"])}</td><td class="violet-text">${fmt(r.counts["1"])}</td></tr>`; }).join("")}</tbody></table></div>`;
+    }
+    function render() {
+      ensureInitialData();
+      document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("active", b.dataset.page === state.page));
+      const app = document.getElementById("app");
+      if (state.page === "overview") app.innerHTML = renderOverview();
+      else if (state.page === "measurement") app.innerHTML = renderMeasurement();
+      else if (state.page === "compare") app.innerHTML = renderCompare();
+      else app.innerHTML = renderExperiment(state.page);
+    }
+    window.go = (page) => { state.page = page; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    window.rerunExp = (key) => { state.results[key] = runCoreExperiment(key, state.shots); render(); };
+    window.rerunAll = () => { ["initial", "x_gate", "h_gate"].forEach((k) => state.results[k] = runCoreExperiment(k, state.shots)); render(); };
+    window.rerunMeasurementLab = () => { state.repeatNoReset = runRepeat(false, state.shots); state.repeatWithReset = runRepeat(true, state.shots); state.rySweep = runRYSweep(state.shots); render(); };
+    window.updateRY = (val) => { state.ryAngle = Number(val); state.ryResult = runRY(state.ryAngle, state.shots); render(); };
+    document.getElementById("nav").addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") window.go(e.target.dataset.page); });
+    document.getElementById("shotsSelect").addEventListener("change", (e) => {
+      state.shots = Number(e.target.value);
+      document.getElementById("shotsLabel").textContent = fmt(state.shots);
+      state.results.initial = runCoreExperiment("initial", state.shots);
+      state.results.x_gate = runCoreExperiment("x_gate", state.shots);
+      state.results.h_gate = runCoreExperiment("h_gate", state.shots);
+      state.repeatNoReset = runRepeat(false, state.shots);
+      state.repeatWithReset = runRepeat(true, state.shots);
+      state.ryResult = runRY(state.ryAngle, state.shots);
+      state.rySweep = runRYSweep(state.shots);
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>
